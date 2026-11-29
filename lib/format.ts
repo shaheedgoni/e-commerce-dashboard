@@ -17,6 +17,30 @@ const nairaFormatter = new Intl.NumberFormat("en-NG", {
   style: "currency",
   currency: "NGN",
 });
+const shortDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+});
+
+const longDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+function formatLongDate(date: string) {
+  return longDateFormatter.format(new Date(date));
+}
+
+function formatShortDate(date: string) {
+  return shortDateFormatter.format(new Date(date));
+}
+
+function formatNairaShort(kobo: number) {
+  if (kobo === 0) return "₦0";
+  return "₦" + kobo / 100000 + "k";
+}
 
 function formatDate(date: string) {
   return dateFormatter.format(new Date(date));
@@ -38,4 +62,13 @@ function getInitials(firstName: string, lastName: string) {
   return (firstName.charAt(0) + lastName.charAt(0)).toUpperCase();
 }
 
-export { formatDate, formatDateTime, formatNaira, captilaze, getInitials };
+export {
+  formatDate,
+  formatDateTime,
+  formatNaira,
+  captilaze,
+  getInitials,
+  formatLongDate,
+  formatShortDate,
+  formatNairaShort,
+};
