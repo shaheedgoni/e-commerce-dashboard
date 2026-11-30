@@ -42,3 +42,18 @@ export const channelMap: Record<string, statusInfo> = {
     variant: "outline",
   },
 };
+
+export const productStatusMap: Record<string, statusInfo> = {
+  active: {
+    label: "Active",
+    variant: "success",
+  },
+  draft: {
+    label: "Draft",
+    variant: "neutral",
+  },
+  archived: {
+    label: "Archived",
+    variant: "outline",
+  },
+};

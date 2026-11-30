@@ -245,7 +245,7 @@ export default function DashboardPage() {
             <p className="font-bold text-lg text-ink">Sales over time</p>
             <p className="text-sm text-ink-muted">Revenue per day</p>
           </div>
-          {sales.length === 0 ? (
+          {summary.revenueMinor === 0 ? (
             <EmptyState
               title="No sales"
               message="Nothing sold in this range."

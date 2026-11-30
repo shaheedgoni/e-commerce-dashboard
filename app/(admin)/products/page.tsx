@@ -1,3 +1,182 @@
+"use client";
+
+import Badge from "@/components/ui/badge";
+import Pagination from "@/components/ui/pagination";
+import SearchInput from "@/components/ui/search-input";
+import Select from "@/components/ui/select";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
+import { Table, Td, Th, Tr } from "@/components/ui/table";
+import { formatDate, formatNaira } from "@/lib/format";
+import { GetProducts } from "@/lib/services/product";
+import { productStatusMap } from "@/lib/statusMap";
+import { productsProps } from "@/types/productTypes";
+import { ImageIcon } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+
 export default function ProductsPage() {
-  return <>Products</>;
+  const [products, setProducts] = useState<productsProps[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const data = await GetProducts(page, search, status);
+        setProducts((await data).data);
+        setTotal((await data).meta.total);
+        setError(false);
+      } catch {
+        setError(true);
+      }
+      setLoading(false);
+    }
+    load();
+  }, [page, search, status]);
+
+  const filters = (
+    <div className="flex items-end gap-3">
+      <div className="w-90">
+        <SearchInput
+          placeholder="search products"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+      </div>
+
+      <div className="w-48">
+        <Select
+          label="Status"
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">All</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="archived">Archived</option>
+        </Select>
+      </div>
+    </div>
+  );
+
+  let content;
+
+  if (loading) {
+    content = (
+      <div className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-4">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <div key={n} className="flex items-center gap-6">
+            <Skeleton className="size-10" />
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 flex-1" />
+          </div>
+        ))}
+      </div>
+    );
+  } else if (error) {
+    content = (
+      <div className="bg-surface border border-line rounded-xl">
+        <ErrorState
+          message="We couldn't load the products."
+          onReentry={() => window.location.reload()}
+        />
+      </div>
+    );
+  } else if (total === 0) {
+    content = (
+      <div className="bg-surface border border-line rounded-xl">
+        <EmptyState
+          title="No products found"
+          message="Try a different search or filter."
+        />
+      </div>
+    );
+  } else {
+    content = (
+      <Table
+        footer={
+          <Pagination
+            page={page}
+            limit={20}
+            total={total}
+            onPageChange={setPage}
+          />
+        }
+      >
+        <thead>
+          <tr>
+            <Th />
+            <Th>Product</Th>
+            <Th>Status</Th>
+            <Th className="text-right">Price</Th>
+            <Th className="text-right">Variants</Th>
+            <Th className="text-right">Total stock</Th>
+            <Th>Last updated</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product) => (
+            <Tr key={product.id}>
+              <Td>
+                {product.primaryImageUrl ? (
+                  <Image
+                    src={product.primaryImageUrl}
+                    width={40}
+                    height={40}
+                    alt=""
+                    className="rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="size-10 rounded-md bg-stone-100 flex items-center justify-center">
+                    <ImageIcon size={16} className="text-ink-muted" />
+                  </div>
+                )}
+              </Td>
+              <Td className="font-medium text-ink">{product.name}</Td>
+              <Td>
+                <Badge variant={productStatusMap[product.status].variant}>
+                  {productStatusMap[product.status].label}
+                </Badge>
+              </Td>
+              <Td className="text-right tabular-nums">
+                {product.priceFromMinor === null ? (
+                  "—"
+                ) : (
+                  <>
+                    <span className="text-xs text-ink-muted">From </span>
+                    {formatNaira(product.priceFromMinor)}
+                  </>
+                )}
+              </Td>
+              <Td className="text-right tabular-nums">
+                {product.variantCount}
+              </Td>
+              <Td className="text-right tabular-nums">{product.totalStock}</Td>
+              <Td className="text-ink-secondary">
+                {formatDate(product.updatedAt)}
+              </Td>
+            </Tr>
+          ))}
+        </tbody>
+      </Table>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {filters}
+      {content}
+    </div>
+  );
 }
