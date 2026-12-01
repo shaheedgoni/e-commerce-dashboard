@@ -7,8 +7,10 @@ import Select from "@/components/ui/select";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { formatDate, formatNaira } from "@/lib/format";
+import { GetCategories } from "@/lib/services/category";
 import { GetProducts } from "@/lib/services/product";
 import { productStatusMap } from "@/lib/statusMap";
+import { categoryProps } from "@/types/categoriesTypes";
 import { productsProps } from "@/types/productTypes";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
@@ -20,6 +22,8 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [categories, setCategories] = useState<categoryProps[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -27,9 +31,9 @@ export default function ProductsPage() {
   useEffect(() => {
     async function load() {
       try {
-        const data = await GetProducts(page, search, status);
-        setProducts((await data).data);
-        setTotal((await data).meta.total);
+        const data = await GetProducts(page, search, status, categoryId);
+        setProducts(data.data);
+        setTotal(data.meta.total);
         setError(false);
       } catch {
         setError(true);
@@ -37,7 +41,17 @@ export default function ProductsPage() {
       setLoading(false);
     }
     load();
-  }, [page, search, status]);
+  }, [page, search, status, categoryId]);
+
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await GetCategories();
+        setCategories(data.data);
+      } catch {}
+    }
+    loadCategories();
+  }, []);
 
   const filters = (
     <div className="flex items-end gap-3">
@@ -65,6 +79,24 @@ export default function ProductsPage() {
           <option value="active">Active</option>
           <option value="draft">Draft</option>
           <option value="archived">Archived</option>
+        </Select>
+      </div>
+
+      <div className="w-56">
+        <Select
+          label="Category"
+          value={categoryId}
+          onChange={(e) => {
+            setCategoryId(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">All Categories</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
         </Select>
       </div>
     </div>
