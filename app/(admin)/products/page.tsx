@@ -14,6 +14,7 @@ import { categoryProps } from "@/types/categoriesTypes";
 import { productsProps } from "@/types/productTypes";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export default function ProductsPage() {
@@ -161,7 +162,7 @@ export default function ProductsPage() {
         <tbody>
           {products.map((product) => (
             <Tr key={product.id}>
-              <Td>
+              <Td className="px-0">
                 {product.primaryImageUrl ? (
                   <Image
                     src={product.primaryImageUrl}
@@ -176,7 +177,14 @@ export default function ProductsPage() {
                   </div>
                 )}
               </Td>
-              <Td className="font-medium text-ink">{product.name}</Td>
+              <Td className="font-medium text-ink">
+                <Link
+                  href={`/products/${product.id}`}
+                  className="hover:underline hover:text-accent"
+                >
+                  {product.name}
+                </Link>
+              </Td>
               <Td>
                 <Badge variant={productStatusMap[product.status].variant}>
                   {productStatusMap[product.status].label}

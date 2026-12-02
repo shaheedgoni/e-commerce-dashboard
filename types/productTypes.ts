@@ -14,3 +14,15 @@ export type productsResponseProps = {
   data: productsProps[];
   meta: { total: number };
 };
+
+export type productDetailProps = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  status: string;
+  categories: {
+    id: string;
+    name: string;
+  }[];
+};

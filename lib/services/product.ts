@@ -1,4 +1,7 @@
-import { productsResponseProps } from "@/types/productTypes";
+import {
+  productDetailProps,
+  productsResponseProps,
+} from "@/types/productTypes";
 import { api } from "../api";
 
 export async function GetProducts(
@@ -15,6 +18,32 @@ export async function GetProducts(
       categoryId: categoryId || undefined,
     },
   });
+
+  return response.data;
+}
+
+export async function GetProduct(id: string) {
+  const response = await api.get<productDetailProps>(`/admin/products/${id}`);
+
+  return response.data;
+}
+
+export async function UpdateProduct(
+  id: string,
+  name: string,
+  slug: string,
+  description: string,
+  status: string,
+) {
+  const response = await api.patch<productDetailProps>(
+    `/admin/products/${id}`,
+    {
+      name,
+      slug,
+      description: description || null,
+      status,
+    },
+  );
 
   return response.data;
 }
