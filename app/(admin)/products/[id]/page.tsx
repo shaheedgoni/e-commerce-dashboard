@@ -5,11 +5,13 @@ import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
 import Input from "@/components/ui/input";
 import Select from "@/components/ui/select";
-import { ErrorState, Skeleton } from "@/components/ui/state";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
+import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { TextArea } from "@/components/ui/text-area";
+import { formatNaira } from "@/lib/format";
 import { GetCategories } from "@/lib/services/category";
 import { GetProduct, UpdateProduct } from "@/lib/services/product";
-import { productStatusMap } from "@/lib/statusMap";
+import { productStatusMap, variantStatusMap } from "@/lib/statusMap";
 import { TitleContext } from "@/lib/titleContext";
 import { categoryProps } from "@/types/categoriesTypes";
 import { productDetailProps } from "@/types/productTypes";
@@ -216,6 +218,50 @@ export default function ProductEditPage() {
           </Select>
         </div>
       </Card>
+
+      <div className="flex flex-col gap-3">
+        <p className="font-medium text-ink">Variants</p>
+
+        {product.variants.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No variants yet"
+              message="Add a variant to give this product a price and stock."
+            />
+          </Card>
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>SKU</Th>
+                <Th>Variant</Th>
+                <Th className="text-right">Price</Th>
+                <Th className="text-right">Stock</Th>
+                <Th>Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {product.variants.map((variant) => (
+                <Tr key={variant.id}>
+                  <Td className="font-mono text-xs">{variant.sku}</Td>
+                  <Td>{variant.name}</Td>
+                  <Td className="text-right tabular-nums">
+                    {formatNaira(variant.priceMinor)}
+                  </Td>
+                  <Td className="text-right tabular-nums">
+                    {variant.stockQuantity}
+                  </Td>
+                  <Td>
+                    <Badge variant={variantStatusMap[variant.status].variant}>
+                      {variantStatusMap[variant.status].label}
+                    </Badge>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </div>
     </div>
   );
 }

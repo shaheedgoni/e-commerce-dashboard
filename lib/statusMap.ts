@@ -57,3 +57,14 @@ export const productStatusMap: Record<string, statusInfo> = {
     variant: "outline",
   },
 };
+
+export const variantStatusMap: Record<string, statusInfo> = {
+  active: {
+    label: "Active",
+    variant: "success",
+  },
+  inactive: {
+    label: "Inactive",
+    variant: "neutral",
+  },
+};

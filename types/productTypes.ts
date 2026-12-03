@@ -21,8 +21,18 @@ export type productDetailProps = {
   slug: string;
   description: string | null;
   status: string;
+  variants: variantProps[];
   categories: {
     id: string;
     name: string;
   }[];
+};
+
+export type variantProps = {
+  id: string;
+  sku: string;
+  name: string;
+  priceMinor: number;
+  stockQuantity: number;
+  status: string;
 };
