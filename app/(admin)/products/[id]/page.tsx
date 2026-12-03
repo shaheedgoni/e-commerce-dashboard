@@ -7,9 +7,11 @@ import Input from "@/components/ui/input";
 import Select from "@/components/ui/select";
 import { ErrorState, Skeleton } from "@/components/ui/state";
 import { TextArea } from "@/components/ui/text-area";
+import { GetCategories } from "@/lib/services/category";
 import { GetProduct, UpdateProduct } from "@/lib/services/product";
 import { productStatusMap } from "@/lib/statusMap";
 import { TitleContext } from "@/lib/titleContext";
+import { categoryProps } from "@/types/categoriesTypes";
 import { productDetailProps } from "@/types/productTypes";
 import axios from "axios";
 import { Check } from "lucide-react";
@@ -27,6 +29,8 @@ export default function ProductEditPage() {
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("draft");
+  const [allCategories, setAllCategories] = useState<categoryProps[]>([]);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -42,6 +46,7 @@ export default function ProductEditPage() {
         setSlug(data.slug);
         setDescription(data.description || "");
         setStatus(data.status);
+        setPickedIds(data.categories.map((category) => category.id));
         setTitle(data.name);
       } catch {
         setLoadError(true);
@@ -50,13 +55,38 @@ export default function ProductEditPage() {
     load();
   }, [id, setTitle]);
 
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await GetCategories();
+        setAllCategories(data.data);
+      } catch {}
+    }
+    loadCategories();
+  }, []);
+
+  function toggleCategory(categoryId: string) {
+    if (pickedIds.includes(categoryId)) {
+      setPickedIds(pickedIds.filter((pickedId) => pickedId !== categoryId)); // remove it
+    } else {
+      setPickedIds(pickedIds.concat(categoryId)); // add it
+    }
+  }
+
   async function handleSave(newStatus: string) {
     setSaving(true);
     setSaveError("");
     setSlugError("");
     setSaved(false);
     try {
-      const data = await UpdateProduct(id, name, slug, description, newStatus);
+      const data = await UpdateProduct(
+        id,
+        name,
+        slug,
+        description,
+        newStatus,
+        pickedIds,
+      );
       setProduct(data);
       setStatus(data.status);
       setTitle(data.name);
@@ -148,16 +178,33 @@ export default function ProductEditPage() {
             error={slugError}
           />
         </div>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs text-ink-secondary">Description</span>
 
-          <TextArea
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <div className="w-1/2 pr-2">
+        <TextArea
+          rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-ink-secondary">Categories</span>
+            <div className="flex flex-wrap gap-2">
+              {allCategories.map((category) => (
+                <button
+                  key={category.id}
+                  onClick={() => toggleCategory(category.id)}
+                  className={`h-8 px-3 rounded-full border text-sm cursor-pointer ${
+                    pickedIds.includes(category.id)
+                      ? "bg-accent-soft border-accent text-accent"
+                      : "bg-surface border-line text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <Select
             label="Status"
             value={status}

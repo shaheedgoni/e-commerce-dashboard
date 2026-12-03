@@ -34,6 +34,7 @@ export async function UpdateProduct(
   slug: string,
   description: string,
   status: string,
+  categoryIds: string[],
 ) {
   const response = await api.patch<productDetailProps>(
     `/admin/products/${id}`,
@@ -42,6 +43,7 @@ export async function UpdateProduct(
       slug,
       description: description || null,
       status,
+      categoryIds,
     },
   );
 

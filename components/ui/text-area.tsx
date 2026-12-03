@@ -10,13 +10,16 @@ export function TextArea({ value, rows, onChange, error }: textAreaProps) {
     ? "border-danger focus:border-danger focus:ring-2 focus:ring-danger/20"
     : "border-line focus:border-accent focus:ring-2 focus:ring-accent/20";
   return (
-    <textarea
-      rows={rows}
-      value={value}
-      onChange={onChange}
-      className={`px-3 py-2 rounded-lg border bg-surface text-sm ${
-        borderColor
-      }`}
-    />
+    <label className="flex flex-col">
+      <span className="text-sm font-medium text-ink mb-1">Description</span>
+      <textarea
+        rows={rows}
+        value={value}
+        onChange={onChange}
+        className={`px-3 py-2 rounded-lg border bg-surface text-sm ${
+          borderColor
+        }`}
+      />
+    </label>
   );
 }
