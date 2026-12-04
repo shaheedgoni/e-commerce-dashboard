@@ -188,7 +188,7 @@ export default function ProductEditPage() {
     const priceMinor = Math.round(Number(newPrice) * 100);
     const stock = Number(newStock);
 
-    if (newSku === "") {
+    if (newSku.trim() === "") {
       setSkuError("SKU is required");
       return;
     }

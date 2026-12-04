@@ -1,6 +1,9 @@
 "use client";
 
 import Badge from "@/components/ui/badge";
+import Button from "@/components/ui/button";
+import Input from "@/components/ui/input";
+import Modal from "@/components/ui/modal";
 import Pagination from "@/components/ui/pagination";
 import SearchInput from "@/components/ui/search-input";
 import Select from "@/components/ui/select";
@@ -8,16 +11,25 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { formatDate, formatNaira } from "@/lib/format";
 import { GetCategories } from "@/lib/services/category";
-import { GetProducts } from "@/lib/services/product";
+import { CreateProduct, GetProducts } from "@/lib/services/product";
 import { productStatusMap } from "@/lib/statusMap";
 import { categoryProps } from "@/types/categoriesTypes";
 import { productsProps } from "@/types/productTypes";
-import { ImageIcon } from "lucide-react";
+import axios from "axios";
+import { ImageIcon, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function ProductsPage() {
+  const router = useRouter();
+
+  const [showNew, setShowNew] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [nameError, setNameError] = useState("");
+
   const [products, setProducts] = useState<productsProps[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -53,6 +65,31 @@ export default function ProductsPage() {
     }
     loadCategories();
   }, []);
+
+  async function handleCreate() {
+    if (newName.trim() === "") {
+      setNameError("Name is required");
+      return;
+    }
+
+    setCreating(true);
+    setNameError("");
+    try {
+      const data = await CreateProduct(newName);
+      router.push(`/products/${data.id}`);
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        if (err.response.data.code === "SLUG_TAKEN") {
+          setNameError("A product with this name already exists");
+        } else {
+          setNameError(err.response.data.message);
+        }
+      } else {
+        setNameError("Something went wrong");
+      }
+      setCreating(false);
+    }
+  }
 
   const filters = (
     <div className="flex items-end gap-3">
@@ -99,6 +136,19 @@ export default function ProductsPage() {
             </option>
           ))}
         </Select>
+      </div>
+
+      <div className="ml-auto">
+        <Button
+          onClick={() => {
+            setNewName("");
+            setNameError("");
+            setShowNew(true);
+          }}
+        >
+          <Plus size={16} />
+          New product
+        </Button>
       </div>
     </div>
   );
@@ -217,6 +267,34 @@ export default function ProductsPage() {
     <div className="flex flex-col gap-4">
       {filters}
       {content}
+      {showNew ? (
+        <Modal
+          title="New product"
+          subtitle="It starts as a draft. You'll add details and variants next."
+          onClose={() => setShowNew(false)}
+        >
+          <div className="flex flex-col gap-3">
+            <Input
+              label="Name"
+              placeholder="Classic Tee"
+              value={newName}
+              error={nameError}
+              onChange={(e) => {
+                setNewName(e.target.value);
+                setNameError("");
+              }}
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setShowNew(false)}>
+                Cancel
+              </Button>
+              <Button loading={creating} onClick={handleCreate}>
+                Create
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

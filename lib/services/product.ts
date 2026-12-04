@@ -91,3 +91,11 @@ export async function AddVariant(
 
   return response.data;
 }
+
+export async function CreateProduct(name: string) {
+  const response = await api.post<productDetailProps>("/admin/products", {
+    name,
+  });
+
+  return response.data;
+}
