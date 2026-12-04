@@ -49,3 +49,25 @@ export async function UpdateProduct(
 
   return response.data;
 }
+
+export async function UpdateVariantPrice(
+  variantId: string,
+  priceMinor: number,
+) {
+  const response = await api.patch<productDetailProps>(
+    `/admin/variants/${variantId}`,
+    { priceMinor },
+  );
+
+  return response.data;
+}
+
+export async function SetVariantStock(variantId: string, quantity: number) {
+  const response = await api.post(`/admin/variants/${variantId}/stock`, {
+    mode: "set",
+    quantity,
+    note: "Edited on product page",
+  });
+
+  return response.data;
+}

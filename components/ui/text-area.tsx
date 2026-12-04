@@ -16,7 +16,7 @@ export function TextArea({ value, rows, onChange, error }: textAreaProps) {
         rows={rows}
         value={value}
         onChange={onChange}
-        className={`px-3 py-2 rounded-lg border bg-surface text-sm ${
+        className={`px-3 py-2 rounded-lg border outline-none bg-surface text-sm ${
           borderColor
         }`}
       />

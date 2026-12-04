@@ -18,7 +18,7 @@ export default function Select({
       <select
         value={value}
         onChange={onChange}
-        className="h-10 px-3 rounded-lg border border-line bg-surface text-sm"
+        className="h-10 px-3 rounded-lg outline-none border border-line bg-surface text-sm focus:border-accent focus:ring-2 focus:ring-accent/20"
       >
         {children}
       </select>

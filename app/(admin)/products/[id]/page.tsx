@@ -4,17 +4,23 @@ import Badge from "@/components/ui/badge";
 import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
 import Input from "@/components/ui/input";
+import Modal from "@/components/ui/modal";
 import Select from "@/components/ui/select";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { TextArea } from "@/components/ui/text-area";
 import { formatNaira } from "@/lib/format";
 import { GetCategories } from "@/lib/services/category";
-import { GetProduct, UpdateProduct } from "@/lib/services/product";
+import {
+  GetProduct,
+  SetVariantStock,
+  UpdateProduct,
+  UpdateVariantPrice,
+} from "@/lib/services/product";
 import { productStatusMap, variantStatusMap } from "@/lib/statusMap";
 import { TitleContext } from "@/lib/titleContext";
 import { categoryProps } from "@/types/categoriesTypes";
-import { productDetailProps } from "@/types/productTypes";
+import { productDetailProps, variantProps } from "@/types/productTypes";
 import axios from "axios";
 import { Check } from "lucide-react";
 import { useParams } from "next/navigation";
@@ -24,20 +30,26 @@ export default function ProductEditPage() {
   const { id } = useParams<{ id: string }>();
   const { setTitle } = useContext(TitleContext);
 
+  // Values
   const [product, setProduct] = useState<productDetailProps | null>(null);
-  const [loadError, setLoadError] = useState(false);
-
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("draft");
   const [allCategories, setAllCategories] = useState<categoryProps[]>([]);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
+  const [priceText, setPriceText] = useState("");
+  const [stockText, setStockText] = useState("");
 
+  // Miscellaneous
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [slugError, setSlugError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState<variantProps | null>(null);
+  const [variantSaving, setVariantSaving] = useState(false);
+  const [variantError, setVariantError] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -105,6 +117,52 @@ export default function ProductEditPage() {
       }
     }
     setSaving(false);
+  }
+
+  function openEdit(variant: variantProps) {
+    setEditing(variant);
+    setPriceText(String(variant.priceMinor / 100));
+    setStockText(String(variant.stockQuantity));
+    setVariantError("");
+  }
+
+  async function handleSaveVariant() {
+    if (!editing) {
+      return;
+    }
+
+    const priceMinor = Math.round(Number(priceText) * 100);
+    const stock = Number(stockText);
+
+    if (priceText === "" || isNaN(priceMinor) || priceMinor < 0) {
+      setVariantError("Enter a valid price");
+      return;
+    }
+    if (stockText === "" || !Number.isInteger(stock) || stock < 0) {
+      setVariantError("Stock must be a whole number, 0 or more");
+      return;
+    }
+
+    setVariantSaving(true);
+    setVariantError("");
+    try {
+      if (priceMinor !== editing.priceMinor) {
+        await UpdateVariantPrice(editing.id, priceMinor);
+      }
+      if (stock !== editing.stockQuantity) {
+        await SetVariantStock(editing.id, stock);
+      }
+      const data = await GetProduct(id);
+      setProduct(data);
+      setEditing(null);
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        setVariantError(err.response.data.message);
+      } else {
+        setVariantError("Something went wrong");
+      }
+    }
+    setVariantSaving(false);
   }
 
   if (loadError) {
@@ -238,6 +296,7 @@ export default function ProductEditPage() {
                 <Th className="text-right">Price</Th>
                 <Th className="text-right">Stock</Th>
                 <Th>Status</Th>
+                <Th />
               </tr>
             </thead>
             <tbody>
@@ -256,12 +315,60 @@ export default function ProductEditPage() {
                       {variantStatusMap[variant.status].label}
                     </Badge>
                   </Td>
+                  <Td className="text-right">
+                    <button
+                      onClick={() => openEdit(variant)}
+                      className="text-accent text-sm font-medium cursor-pointer hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </Td>
                 </Tr>
               ))}
             </tbody>
           </Table>
         )}
       </div>
+
+      {editing ? (
+        <Modal
+          title="Edit variant"
+          subtitle={editing.sku + " · " + editing.name}
+          onClose={() => setEditing(null)}
+        >
+          <div className="flex flex-col gap-3">
+            {variantError ? (
+              <div className="bg-red-50 border border-red-200 text-danger text-sm rounded-lg px-4 py-3">
+                {variantError}
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Price (₦)"
+                type="number"
+                value={priceText}
+                onChange={(e) => setPriceText(e.target.value)}
+              />
+              <Input
+                label="Stock"
+                type="number"
+                value={stockText}
+                onChange={(e) => setStockText(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button loading={variantSaving} onClick={handleSaveVariant}>
+                Save
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

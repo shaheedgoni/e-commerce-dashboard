@@ -114,7 +114,7 @@ export default function Sidebar() {
                 <Link
                   title={isCollapsed ? item.title : undefined}
                   href={item.href}
-                  className={`flex items-center gap-2 py-2 px-3 rounded-xl cursor-pointer ${isCollapsed ? "justify-center w-fit" : ""} ${isActive ? "bg-accent-soft text-accent hover:text-accent hover:bg-accent-soft" : " hover:bg-stone-100 hover:text-ink"}`}
+                  className={`flex items-center outline-none gap-2 py-2 px-3 rounded-xl cursor-pointer ${isCollapsed ? "justify-center w-fit" : ""} ${isActive ? "bg-accent-soft text-accent hover:text-accent hover:bg-accent-soft" : " hover:bg-stone-100 hover:text-ink"}`}
                 >
                   <Icon size={18} />
                   {!isCollapsed && item.title}
