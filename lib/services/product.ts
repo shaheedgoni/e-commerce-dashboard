@@ -71,3 +71,23 @@ export async function SetVariantStock(variantId: string, quantity: number) {
 
   return response.data;
 }
+
+export async function AddVariant(
+  productId: string,
+  sku: string,
+  name: string,
+  priceMinor: number,
+  stockQuantity: number,
+) {
+  const response = await api.post<productDetailProps>(
+    `/admin/products/${productId}/variants`,
+    {
+      sku,
+      name: name || undefined,
+      priceMinor,
+      stockQuantity,
+    },
+  );
+
+  return response.data;
+}

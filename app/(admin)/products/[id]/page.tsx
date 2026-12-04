@@ -12,6 +12,7 @@ import { TextArea } from "@/components/ui/text-area";
 import { formatNaira } from "@/lib/format";
 import { GetCategories } from "@/lib/services/category";
 import {
+  AddVariant,
   GetProduct,
   SetVariantStock,
   UpdateProduct,
@@ -22,7 +23,7 @@ import { TitleContext } from "@/lib/titleContext";
 import { categoryProps } from "@/types/categoriesTypes";
 import { productDetailProps, variantProps } from "@/types/productTypes";
 import axios from "axios";
-import { Check } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 
@@ -40,6 +41,10 @@ export default function ProductEditPage() {
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [priceText, setPriceText] = useState("");
   const [stockText, setStockText] = useState("");
+  const [newSku, setNewSku] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [newStock, setNewStock] = useState("0");
 
   // Miscellaneous
   const [loadError, setLoadError] = useState(false);
@@ -50,6 +55,10 @@ export default function ProductEditPage() {
   const [editing, setEditing] = useState<variantProps | null>(null);
   const [variantSaving, setVariantSaving] = useState(false);
   const [variantError, setVariantError] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
+  const [skuError, setSkuError] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -81,9 +90,9 @@ export default function ProductEditPage() {
 
   function toggleCategory(categoryId: string) {
     if (pickedIds.includes(categoryId)) {
-      setPickedIds(pickedIds.filter((pickedId) => pickedId !== categoryId)); // remove it
+      setPickedIds(pickedIds.filter((pickedId) => pickedId !== categoryId));
     } else {
-      setPickedIds(pickedIds.concat(categoryId)); // add it
+      setPickedIds(pickedIds.concat(categoryId));
     }
   }
 
@@ -163,6 +172,54 @@ export default function ProductEditPage() {
       }
     }
     setVariantSaving(false);
+  }
+
+  function openAdd() {
+    setNewSku("");
+    setNewName("");
+    setNewPrice("");
+    setNewStock("0");
+    setAddError("");
+    setSkuError("");
+    setShowAdd(true);
+  }
+
+  async function handleAddVariant() {
+    const priceMinor = Math.round(Number(newPrice) * 100);
+    const stock = Number(newStock);
+
+    if (newSku === "") {
+      setSkuError("SKU is required");
+      return;
+    }
+    if (newPrice === "" || isNaN(priceMinor) || priceMinor < 0) {
+      setAddError("Enter a valid price");
+      return;
+    }
+    if (newStock === "" || !Number.isInteger(stock) || stock < 0) {
+      setAddError("Stock must be a whole number, 0 or more");
+      return;
+    }
+
+    setAdding(true);
+    setAddError("");
+    setSkuError("");
+    try {
+      const data = await AddVariant(id, newSku, newName, priceMinor, stock);
+      setProduct(data);
+      setShowAdd(false);
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        if (err.response.data.code === "SKU_TAKEN") {
+          setSkuError("This SKU is already used");
+        } else {
+          setAddError(err.response.data.message);
+        }
+      } else {
+        setAddError("Something went wrong");
+      }
+    }
+    setAdding(false);
   }
 
   if (loadError) {
@@ -278,7 +335,13 @@ export default function ProductEditPage() {
       </Card>
 
       <div className="flex flex-col gap-3">
-        <p className="font-medium text-ink">Variants</p>
+        <div className="flex items-center justify-between">
+          <p className="font-medium text-ink">Variants</p>
+          <Button variant="secondary" onClick={openAdd}>
+            <Plus size={16} />
+            Add variant
+          </Button>
+        </div>
 
         {product.variants.length === 0 ? (
           <Card>
@@ -364,6 +427,58 @@ export default function ProductEditPage() {
               </Button>
               <Button loading={variantSaving} onClick={handleSaveVariant}>
                 Save
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+
+      {showAdd ? (
+        <Modal title="Add variant" onClose={() => setShowAdd(false)}>
+          <div className="flex flex-col gap-3">
+            {addError ? (
+              <div className="bg-red-50 border border-red-200 text-danger text-sm rounded-lg px-4 py-3">
+                {addError}
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="SKU"
+                placeholder="TEE-BLK-M"
+                value={newSku}
+                error={skuError}
+                onChange={(e) => {
+                  setNewSku(e.target.value);
+                  setSkuError("");
+                }}
+              />
+              <Input
+                label="Name (optional)"
+                placeholder="Black / M"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+              <Input
+                label="Price (₦)"
+                type="number"
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+              />
+              <Input
+                label="Opening stock"
+                type="number"
+                value={newStock}
+                onChange={(e) => setNewStock(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setShowAdd(false)}>
+                Cancel
+              </Button>
+              <Button loading={adding} onClick={handleAddVariant}>
+                Add variant
               </Button>
             </div>
           </div>
