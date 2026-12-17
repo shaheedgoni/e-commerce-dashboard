@@ -5,6 +5,8 @@ export type categoryProps = {
   parentId: string | null;
   isActive: boolean;
   productCount: number;
+  position: number;
+  description: string | null;
 };
 
 export type categoriesResponseProps = {

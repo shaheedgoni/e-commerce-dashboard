@@ -216,6 +216,7 @@ export default function ProductsPage() {
                 {product.primaryImageUrl ? (
                   <Image
                     src={product.primaryImageUrl}
+                    unoptimized
                     width={40}
                     height={40}
                     alt=""
