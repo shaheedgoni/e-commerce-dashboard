@@ -103,32 +103,3 @@ export async function CreateProduct(name: string) {
 export async function DeleteProduct(id: string) {
   await api.delete(`/admin/products/${id}`); // 204: nothing comes back
 }
-
-// Step 1 of adding an image: upload the file on its own.
-// Response: { id, url, mimeType, sizeBytes }
-export async function UploadImage(file: File) {
-  const form = new FormData(); // files can't go in JSON, so we send a form
-  form.append("file", file); // the API wants the field called "file"
-
-  const response = await api.post<{ id: string; url: string }>(
-    "/admin/assets",
-    form,
-  );
-
-  return response.data;
-}
-
-// Step 2: attach images to the product.
-// imageAssetIds REPLACES the whole list, so always send every id you want to keep.
-export async function SetProductImages(
-  id: string,
-  imageAssetIds: string[],
-  primaryAssetId: string | null,
-) {
-  const response = await api.patch<productDetailProps>(
-    `/admin/products/${id}`,
-    { imageAssetIds, primaryAssetId },
-  );
-
-  return response.data;
-}

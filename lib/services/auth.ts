@@ -18,7 +18,7 @@ export function GetUser() {
 
 export async function Login(email: string, password: string) {
   const response = await api.post(
-    "admin/auth/login",
+    "/admin/auth/login",
     { email, password },
     { withCredentials: true },
   );

@@ -15,6 +15,7 @@ import { ErrorState, NotFoundState, Skeleton } from "@/components/ui/state";
 import { ChangeOrderState, GetOrder } from "@/lib/services/order";
 import { channelMap, orderStateMap } from "@/lib/statusMap";
 import { TitleContext } from "@/lib/titleContext";
+import { ToastContext } from "@/lib/toastContext";
 import { orderDetailProps } from "@/types/orderTypes";
 import { ArrowLeft } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
@@ -34,6 +35,7 @@ export default function OrderDetailPage() {
   const [showCancel, setShowCancel] = useState(false);
 
   const { setTitle } = useContext(TitleContext);
+  const { showToast } = useContext(ToastContext);
 
   async function handleTransition(to: string) {
     setSaving(true);
@@ -42,6 +44,14 @@ export default function OrderDetailPage() {
     try {
       const updated = await ChangeOrderState(id, to);
       setOrder(updated);
+
+      if (to === "shipped") {
+        showToast("Order marked as shipped");
+      } else if (to === "delivered") {
+        showToast("Order marked as delivered");
+      } else if (to === "cancelled") {
+        showToast("Order cancelled");
+      }
     } catch {
       setMessage("Couldn't update the order. Try again.");
     }

@@ -21,19 +21,11 @@ export type productDetailProps = {
   slug: string;
   description: string | null;
   status: string;
-  primaryAssetId: string | null; // which image is "Main"
-  images: productImageProps[];
   variants: variantProps[];
   categories: {
     id: string;
     name: string;
   }[];
-};
-
-export type productImageProps = {
-  assetId: string;
-  url: string;
-  position: number;
 };
 
 export type variantProps = {

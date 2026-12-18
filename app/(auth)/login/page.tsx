@@ -5,6 +5,8 @@ import Card from "@/components/ui/card";
 import Input from "@/components/ui/input";
 import Logo from "@/components/ui/logo";
 import { Login } from "@/lib/services/auth";
+import axios from "axios";
+import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,18 +14,46 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [blocked, setBlocked] = useState(false); // true for 1 minute after too many tries
 
   const router = useRouter();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
+    setError("");
+    setLoading(true);
+
     try {
       await Login(email, password);
       router.push("/orders");
-    } catch {
-      setError("Wrong email or password");
+      return; // keep "Signing in..." showing while the next page opens
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        const code = err.response.data.code;
+
+        if (code === "INVALID_CREDENTIALS") {
+          setError("Incorrect email or password");
+        } else if (code === "ACCOUNT_DISABLED") {
+          setError("This account has been deactivated");
+        } else if (err.response.status === 429) {
+          // the API only allows a few tries per minute
+          setError("Too many attempts, please wait a minute");
+          setBlocked(true);
+          setTimeout(() => {
+            setBlocked(false);
+            setError("");
+          }, 60000); // 60 seconds
+        } else {
+          setError(err.response.data.message);
+        }
+      } else {
+        // no response at all = the API is down or no internet
+        setError("Can't reach the shop. Check your connection.");
+      }
     }
+    setLoading(false);
   }
 
   return (
@@ -37,9 +67,10 @@ export default function LoginPage() {
 
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           {error ? (
-            <p className="text-sm text-danger bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="flex items-start gap-2 text-sm text-danger bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <CircleAlert size={16} className="mt-0.5 shrink-0" />
               {error}
-            </p>
+            </div>
           ) : null}
 
           <Input
@@ -58,8 +89,13 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <Button type="submit" className="w-full">
-            Sign in
+          <Button
+            type="submit"
+            className="w-full"
+            loading={loading}
+            disabled={blocked}
+          >
+            {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
       </Card>

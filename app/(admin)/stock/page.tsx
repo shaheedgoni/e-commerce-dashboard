@@ -12,10 +12,12 @@ import Toggle from "@/components/ui/toggle";
 import { captilaze } from "@/lib/format";
 import { ChangeStock, GetStock } from "@/lib/services/stock";
 import { stockProps } from "@/types/stockTypes";
+import { ToastContext } from "@/lib/toastContext";
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 export default function StockPage() {
+  const { showToast } = useContext(ToastContext);
   const [stocks, setStocks] = useState<stockProps[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -60,6 +62,7 @@ export default function StockPage() {
       setTotal(data.meta.total);
       setSelected(null);
       setError(false);
+      showToast("Stock saved");
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         setSaveError(err.response.data.message);

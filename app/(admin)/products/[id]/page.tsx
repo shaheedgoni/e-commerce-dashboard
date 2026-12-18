@@ -15,19 +15,17 @@ import {
   AddVariant,
   DeleteProduct,
   GetProduct,
-  SetProductImages,
   SetVariantStock,
   UpdateProduct,
   UpdateVariantPrice,
-  UploadImage,
 } from "@/lib/services/product";
 import { productStatusMap, variantStatusMap } from "@/lib/statusMap";
 import { TitleContext } from "@/lib/titleContext";
+import { ToastContext } from "@/lib/toastContext";
 import { categoryProps } from "@/types/categoriesTypes";
 import { productDetailProps, variantProps } from "@/types/productTypes";
 import axios from "axios";
-import { Check, CircleAlert, ImageIcon, Plus, Upload, X } from "lucide-react";
-import Image from "next/image";
+import { Check, CircleAlert, Plus } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 
@@ -35,6 +33,7 @@ export default function ProductEditPage() {
   const { id } = useParams<{ id: string }>();
   const { setTitle } = useContext(TitleContext);
   const router = useRouter();
+  const { showToast } = useContext(ToastContext);
 
   // Values
   const [product, setProduct] = useState<productDetailProps | null>(null);
@@ -65,8 +64,6 @@ export default function ProductEditPage() {
   const [addError, setAddError] = useState("");
   const [skuError, setSkuError] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [imageError, setImageError] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -144,6 +141,7 @@ export default function ProductEditPage() {
     setSaveError("");
     try {
       await DeleteProduct(id);
+      showToast("Product deleted");
       router.push("/products"); // it's gone, go back to the list
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
@@ -158,110 +156,6 @@ export default function ProductEditPage() {
         setSaveError("Something went wrong");
       }
       setDeleting(false); // only here: on success we leave the page
-    }
-  }
-
-  // ---------- Images ----------
-
-  // the ids of the product's current images, in order
-  function getImageIds() {
-    const ids: string[] = [];
-    if (product) {
-      for (let i = 0; i < product.images.length; i++) {
-        ids.push(product.images[i].assetId);
-      }
-    }
-    return ids;
-  }
-
-  // runs when a file is picked with "browse" OR dropped on the box
-  async function handleFile(file: File) {
-    if (!product) {
-      return;
-    }
-    setImageError("");
-
-    if (file.size > 5 * 1024 * 1024) {
-      // 5 MB in bytes
-      setImageError(file.name + " wasn't added: it's larger than 5 MB.");
-      return;
-    }
-    if (
-      file.type !== "image/jpeg" &&
-      file.type !== "image/png" &&
-      file.type !== "image/webp" &&
-      file.type !== "image/gif"
-    ) {
-      setImageError(file.name + " wasn't added: use JPEG, PNG, WebP or GIF.");
-      return;
-    }
-
-    setUploading(true);
-    try {
-      // 1. upload the file -> we get back { id, url }
-      const asset = await UploadImage(file);
-
-      // 2. attach it: old ids + the new one
-      const ids = getImageIds();
-      ids.push(asset.id);
-
-      // the first image a product gets becomes "Main"
-      let mainId = product.primaryAssetId;
-      if (!mainId) {
-        mainId = asset.id;
-      }
-
-      const data = await SetProductImages(id, ids, mainId);
-      setProduct(data);
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response) {
-        setImageError(file.name + " wasn't added: " + err.response.data.message);
-      } else {
-        setImageError(file.name + " wasn't added. Try again.");
-      }
-    }
-    setUploading(false);
-  }
-
-  async function handleSetMain(assetId: string) {
-    setImageError("");
-    try {
-      const data = await SetProductImages(id, getImageIds(), assetId);
-      setProduct(data);
-    } catch {
-      setImageError("Couldn't change the main image. Try again.");
-    }
-  }
-
-  async function handleRemoveImage(assetId: string) {
-    if (!product) {
-      return;
-    }
-    setImageError("");
-
-    // copy every id EXCEPT the one being removed
-    const ids: string[] = [];
-    for (let i = 0; i < product.images.length; i++) {
-      if (product.images[i].assetId !== assetId) {
-        ids.push(product.images[i].assetId);
-      }
-    }
-
-    // if we removed the main image, the next one becomes main (or none)
-    let mainId = product.primaryAssetId;
-    if (mainId === assetId) {
-      if (ids.length > 0) {
-        mainId = ids[0];
-      } else {
-        mainId = null;
-      }
-    }
-
-    try {
-      const data = await SetProductImages(id, ids, mainId);
-      setProduct(data);
-    } catch {
-      setImageError("Couldn't remove the image. Try again.");
     }
   }
 
@@ -283,6 +177,11 @@ export default function ProductEditPage() {
       setStatus(data.status);
       setTitle(data.name);
       setSaved(true);
+      if (newStatus === "active" && product && product.status !== "active") {
+        showToast("Product published");
+      } else {
+        showToast("Product saved");
+      }
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         if (err.response.data.code === "SLUG_TAKEN") {
@@ -333,6 +232,7 @@ export default function ProductEditPage() {
       const data = await GetProduct(id);
       setProduct(data);
       setEditing(null);
+      showToast("Variant saved");
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         setVariantError(err.response.data.message);
@@ -377,6 +277,7 @@ export default function ProductEditPage() {
       const data = await AddVariant(id, newSku, newName, priceMinor, stock);
       setProduct(data);
       setShowAdd(false);
+      showToast("Variant added");
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         if (err.response.data.code === "SKU_TAKEN") {
@@ -474,7 +375,6 @@ export default function ProductEditPage() {
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-ink">Description</span>
           <TextArea
             rows={4}
             value={description}
@@ -511,102 +411,6 @@ export default function ProductEditPage() {
             <option value="active">Active</option>
             <option value="archived">Archived</option>
           </Select>
-        </div>
-
-        {/* Images: saved straight away, no need to press Save */}
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-ink">Images</span>
-          <div className="flex flex-wrap gap-3">
-            {product.images.map((image) => (
-              <div key={image.assetId} className="flex flex-col items-center gap-1">
-                <div
-                  className={`relative size-24 rounded-lg border-2 overflow-hidden bg-canvas ${
-                    image.assetId === product.primaryAssetId
-                      ? "border-accent"
-                      : "border-line"
-                  }`}
-                >
-                  <Image
-                    src={image.url}
-                    alt=""
-                    fill
-                    unoptimized // the image comes from our API, not from Next
-                    className="object-cover"
-                  />
-                  {image.assetId === product.primaryAssetId ? (
-                    <span className="absolute top-1.5 left-1.5 bg-ink text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
-                      Main
-                    </span>
-                  ) : null}
-                  <button
-                    onClick={() => handleRemoveImage(image.assetId)}
-                    className="absolute top-1.5 right-1.5 size-5 rounded-full bg-white shadow flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-                {image.assetId !== product.primaryAssetId ? (
-                  <button
-                    onClick={() => handleSetMain(image.assetId)}
-                    className="text-xs text-accent hover:underline cursor-pointer"
-                  >
-                    Set as main
-                  </button>
-                ) : null}
-              </div>
-            ))}
-
-            {uploading ? (
-              <div className="size-24 rounded-lg border border-line bg-canvas flex items-center justify-center text-xs text-ink-secondary">
-                Uploading...
-              </div>
-            ) : null}
-
-            {/* drop zone: drag a file here, or click "browse" */}
-            <div
-              onDragOver={(e) => e.preventDefault()} // "yes, you can drop here"
-              onDrop={(e) => {
-                e.preventDefault(); // stop the browser opening the image itself
-                if (e.dataTransfer.files.length > 0) {
-                  handleFile(e.dataTransfer.files[0]);
-                }
-              }}
-              className="flex-1 min-w-60 h-24 rounded-lg border border-dashed border-line-strong flex flex-col items-center justify-center gap-1 text-sm text-ink"
-            >
-              <Upload size={16} className="text-ink-muted" />
-              <p>
-                Drag images here or{" "}
-                {/* a label wrapped around a hidden file input: clicking it opens the file picker */}
-                <label className="text-accent underline cursor-pointer">
-                  browse
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files.length > 0) {
-                        handleFile(e.target.files[0]);
-                      }
-                      e.target.value = ""; // so the same file can be picked again
-                    }}
-                  />
-                </label>
-              </p>
-              <p className="text-xs text-ink-muted">
-                JPEG, PNG, WebP or GIF, up to 5 MB
-              </p>
-            </div>
-          </div>
-
-          {product.images.length === 0 && !uploading ? (
-            <p className="flex items-center gap-1 text-xs text-ink-muted">
-              <ImageIcon size={12} />
-              No images yet. The first one you add becomes the main image.
-            </p>
-          ) : null}
-          {imageError ? (
-            <p className="text-xs text-danger">{imageError}</p>
-          ) : null}
         </div>
       </Card>
 

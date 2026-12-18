@@ -14,9 +14,11 @@ import { CreateStaff, GetStaff } from "@/lib/services/staff";
 import { adminUserProps } from "@/types/sidebar";
 import axios from "axios";
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ToastContext } from "@/lib/toastContext";
+import { useContext, useEffect, useState } from "react";
 
 export default function StaffPage() {
+  const { showToast } = useContext(ToastContext);
   const [staff, setStaff] = useState<adminUserProps[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -77,6 +79,7 @@ export default function StaffPage() {
       setStaff(data.data);
       setTotal(data.meta.total);
       setShowAdd(false);
+      showToast("Staff member added");
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
         if (error.response.data.code === "EMAIL_TAKEN")

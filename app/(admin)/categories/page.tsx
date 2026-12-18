@@ -14,6 +14,7 @@ import {
   SaveCategory,
   SetCategoryActive,
 } from "@/lib/services/category";
+import { ToastContext } from "@/lib/toastContext";
 import { categoryProps } from "@/types/categoriesTypes";
 import axios from "axios";
 import {
@@ -24,9 +25,10 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 export default function CategoriesPage() {
+  const { showToast } = useContext(ToastContext);
   const [categories, setCategories] = useState<categoryProps[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -107,7 +109,7 @@ export default function CategoriesPage() {
       const data = await GetCategories(); // reload so the table is correct
       setCategories(data.data);
     } catch {
-      setPageError("Couldn't update the category. Try again.");
+      showToast("Couldn't update the category. Try again.", "error");
     }
   }
 
@@ -169,6 +171,7 @@ export default function CategoriesPage() {
       const data = await GetCategories(); // reload the tree
       setCategories(data.data);
       setPanelOpen(false);
+      showToast("Category saved");
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         const errorData = err.response.data;
@@ -214,6 +217,7 @@ export default function CategoriesPage() {
       const data = await GetCategories(); // reload the tree without it
       setCategories(data.data);
       setPanelOpen(false);
+      showToast("Category deleted");
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         if (err.response.data.code === "IN_USE") {

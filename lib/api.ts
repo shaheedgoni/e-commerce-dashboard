@@ -23,7 +23,7 @@ api.interceptors.response.use(
     }
 
     const original = error.config as retryConfigProps;
-    const isAuthCall = original.url?.includes("/admin/auth/");
+    const isAuthCall = original.url?.includes("admin/auth/");
 
     if (error.response?.status === 401 && !original.retried && !isAuthCall) {
       original.retried = true;
